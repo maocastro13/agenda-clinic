@@ -42,3 +42,23 @@
   - Los enums viajan como texto (`JsonStringEnumConverter`).
   - Se usa OpenAPI nativo de .NET 10 (`/openapi/v1.json`) con Swagger UI (`/swagger`).
   - La zona horaria es configurable (`Clinic:TimeZone`, por defecto `America/Bogota`), así la API puede correr en servidores con hora UTC (Azure).
+
+## ADR-007 — Entorno de desarrollo sin VS 2019
+- **Fecha:** 2026-12-01
+- **Contexto:** el autor no tiene VS 2019, y Microsoft ya no lo ofrece para descarga gratuita.
+- **Decisión:** se mantiene ADR-001. El desarrollo se hace con VS 2022/2026 y con el CLI de .NET 10. Los proyectos `net48` de estilo SDK se abren con el Designer en VS 2019, 2022 y 2026, así que `AgendaClinic.Desktop.sln` sigue siendo la solución que puede abrir el evaluador en VS 2019. La solución completa (API en .NET 10) requiere VS 2026 o el CLI.
+
+## ADR-008 — Tiempo real con SignalR
+- **Fecha:** 2026-12-01
+- **Decisión:** el hub `/hubs/agenda` usa la misma autenticación `X-Clinic-Key` que la API. Cada conexión entra al grupo `clinic:{id}` y se suscribe a `doctor:{id}`. `SignalRAgendaNotifier` reemplaza al notificador nulo y publica `AgendaChanged` en el grupo del médico y en el de la clínica que hizo el cambio.
+- **Privacidad:** el evento no lleva datos del paciente, así que cualquier sede puede suscribirse a cualquier médico. El cliente vuelve a pedir la agenda, y la API aplica el filtro de privacidad.
+- **Robustez:** si la notificación falla, la reserva no falla (solo queda un log). El cliente tiene un `Timer` de polling como respaldo.
+
+## ADR-009 — Agenda federada (.ics)
+- **Fecha:** 2026-12-01
+- **Decisión:**
+  - El feed `GET /api/doctors/{id}/busy.ics?token=` es anónimo pero está protegido por el token del médico (comparación en tiempo constante). Cubre de −30 a +180 días, solo incluye citas de AgendaClinic con el texto "Ocupado" y las horas en UTC. **No reexporta** los `ExternalBlocks`, para evitar ecos entre sistemas.
+  - El enlace al feed (`DoctorDto.BusyFeedPath`) solo se envía a las sedes donde trabaja el médico.
+  - La importación recibe el **texto** del `.ics`. Si la fuente es una URL, la descarga el cliente y no el servidor, para evitar SSRF. Al reimportar la misma fuente se reemplazan sus bloques. Se expanden las recurrencias y se omiten los eventos cancelados o transparentes (libres). Límite: 2 MB.
+  - La importación no toma el bloqueo del médico: es un proceso periódico, y una reserva concurrente se resuelve en la siguiente validación.
+  - La cola de replicación muestra las tareas de las citas de la sede que llama. Marcarlas como hechas guarda `DoneAt`.

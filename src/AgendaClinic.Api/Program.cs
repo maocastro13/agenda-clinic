@@ -1,17 +1,24 @@
 using System.Text.Json.Serialization;
 using AgendaClinic.Api.OpenApi;
+using AgendaClinic.Api.Realtime;
 using AgendaClinic.Api.Security;
 using AgendaClinic.Application;
+using AgendaClinic.Application.Abstractions;
 using AgendaClinic.Application.Common;
+using AgendaClinic.Contracts;
 using AgendaClinic.Infrastructure;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddApplication(builder.Configuration["Clinic:TimeZone"] ?? ClinicClock.DefaultTimeZoneId);
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddMemoryCache();
+builder.Services.AddSignalR()
+    .AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.Replace(ServiceDescriptor.Scoped<IAgendaNotifier, SignalRAgendaNotifier>());
 
 builder.Services
     .AddAuthentication(ClinicKeyAuthenticationHandler.SchemeName)
@@ -43,6 +50,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<AgendaHub>(AgendaHubContract.Route);
 app.MapGet("/", () => Results.Redirect("/swagger")).AllowAnonymous().ExcludeFromDescription();
 
 app.Run();
