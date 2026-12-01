@@ -1,0 +1,160 @@
+using System.Security.Cryptography;
+using System.Text;
+using AgendaClinic.Application.Abstractions;
+using AgendaClinic.Application.Common;
+using AgendaClinic.Contracts;
+using AgendaClinic.Domain.Entities;
+using AgendaClinic.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
+using DomainStatus = AgendaClinic.Domain.Enums.AppointmentStatus;
+
+namespace AgendaClinic.Application.Services;
+
+/// <summary>
+/// Federated agenda of the doctor: exports their busy time as iCalendar, imports busy time from other systems as
+/// <see cref="ExternalBlock"/>s and exposes the manual replication queue for clinics without .ics support.
+/// </summary>
+public sealed class FederationService(IAgendaDbContext db, ICalendarCodec codec, IClinicClock clock)
+{
+    /// <summary>Days of past busy time included in the feed.</summary>
+    public const int FeedPastDays = 30;
+
+    /// <summary>Days ahead covered by the feed and by imports.</summary>
+    public const int HorizonDays = 180;
+
+    /// <summary>Maximum size of an imported calendar (characters).</summary>
+    public const int MaxImportLength = 2_000_000;
+
+    /// <summary>Relative URL of a doctor's busy feed.</summary>
+    public static string BusyFeedPath(int doctorId, string token) => $"api/doctors/{doctorId}/busy.ics?token={Uri.EscapeDataString(token)}";
+
+    /// <summary>
+    /// Busy-time feed of the doctor across every clinic of the network, or null when the doctor does not exist or
+    /// the token is wrong. Events are anonymous ("Ocupado"). External blocks are not re-exported to avoid echo loops.
+    /// </summary>
+    public async Task<string?> GetBusyFeedAsync(int doctorId, string? token, CancellationToken ct = default)
+    {
+        var doctor = await db.Doctors.AsNoTracking().FirstOrDefaultAsync(d => d.Id == doctorId, ct);
+        if (doctor is null || string.IsNullOrEmpty(token) || !TokensMatch(doctor.IcsToken, token))
+        {
+            return null;
+        }
+
+        var now = clock.Now;
+        var from = now.Date.AddDays(-FeedPastDays);
+        var to = now.Date.AddDays(HorizonDays);
+        var appointments = await db.Appointments.AsNoTracking()
+            .Where(a => a.DoctorId == doctorId && a.Status == DomainStatus.Booked && a.Start < to && a.End > from)
+            .OrderBy(a => a.Start)
+            .ToListAsync(ct);
+
+        var events = appointments.Select(a => new CalendarBusyEvent($"appointment-{a.Id}@agendaclinic", a.Start, a.OccupiedEnd));
+        return codec.WriteBusyFeed($"{doctor.FullName} – Ocupado (AgendaClinic)", events);
+    }
+
+    /// <summary>
+    /// Imports an iCalendar document as external blocks of the doctor for the next <see cref="HorizonDays"/> days.
+    /// Re-importing the same source replaces its previous blocks. Only clinics where the doctor works may import.
+    /// </summary>
+    public async Task<CommandResult<ImportIcsResult>> ImportAsync(int callerClinicId, int doctorId, ImportIcsRequest request, CancellationToken ct = default)
+    {
+        if (!await db.DoctorClinicSchedules.AnyAsync(s => s.DoctorId == doctorId && s.ClinicId == callerClinicId, ct))
+        {
+            return CommandResult<ImportIcsResult>.NotFound();
+        }
+
+        var source = request.Source?.Trim() ?? string.Empty;
+        if (source.Length == 0 || source.Length > 200)
+        {
+            return CommandResult<ImportIcsResult>.Invalid(nameof(request.Source), "Indique el origen del calendario (máximo 200 caracteres).");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Content) || request.Content.Length > MaxImportLength)
+        {
+            return CommandResult<ImportIcsResult>.Invalid(nameof(request.Content), "El archivo .ics está vacío o es demasiado grande (máximo 2 MB).");
+        }
+
+        IReadOnlyList<CalendarBusyEvent> events;
+        var now = clock.Now;
+        try
+        {
+            events = codec.ReadBusyEvents(request.Content, now, now.AddDays(HorizonDays));
+        }
+        catch (FormatException ex)
+        {
+            return CommandResult<ImportIcsResult>.Invalid(nameof(request.Content), ex.Message);
+        }
+
+        var previous = await db.ExternalBlocks.Where(b => b.DoctorId == doctorId && b.Source == source).ToListAsync(ct);
+        db.ExternalBlocks.RemoveRange(previous);
+
+        var prefix = ShortHash(source);
+        var blocks = events
+            .Where(e => e.End > e.Start)
+            .GroupBy(e => e.Uid)
+            .Select(g => g.First())
+            .Select(e => new ExternalBlock
+            {
+                DoctorId = doctorId,
+                Start = e.Start,
+                End = e.End,
+                Source = source,
+                ExternalUid = Truncate($"{prefix}:{e.Uid}", 255),
+            })
+            .ToList();
+        db.ExternalBlocks.AddRange(blocks);
+        await db.SaveChangesAsync(ct);
+
+        return CommandResult<ImportIcsResult>.Ok(new ImportIcsResult { Imported = blocks.Count, Replaced = previous.Count });
+    }
+
+    /// <summary>Replication tasks generated by appointments of the calling clinic, newest first.</summary>
+    public async Task<List<ReplicationTaskDto>> GetReplicationTasksAsync(int callerClinicId, bool pendingOnly, CancellationToken ct = default)
+    {
+        var query = from task in db.ReplicationTasks.AsNoTracking()
+                    join appointment in db.Appointments.AsNoTracking() on task.AppointmentId equals appointment.Id
+                    where appointment.ClinicId == callerClinicId && (!pendingOnly || !task.Done)
+                    orderby task.Done, task.CreatedAt descending
+                    select task;
+
+        return (await query.Take(200).ToListAsync(ct)).Select(ToDto).ToList();
+    }
+
+    /// <summary>Marks a replication task of the calling clinic as done (recording when) or back to pending.</summary>
+    public async Task<CommandResult<ReplicationTaskDto>> SetReplicationDoneAsync(int callerClinicId, int taskId, bool done, CancellationToken ct = default)
+    {
+        var task = await (from t in db.ReplicationTasks
+                          join a in db.Appointments on t.AppointmentId equals a.Id
+                          where t.Id == taskId && a.ClinicId == callerClinicId
+                          select t).FirstOrDefaultAsync(ct);
+        if (task is null)
+        {
+            return CommandResult<ReplicationTaskDto>.NotFound();
+        }
+
+        task.Done = done;
+        task.DoneAt = done ? clock.Now : null;
+        await db.SaveChangesAsync(ct);
+        return CommandResult<ReplicationTaskDto>.Ok(ToDto(task));
+    }
+
+    private static ReplicationTaskDto ToDto(ReplicationTask task) => new()
+    {
+        Id = task.Id,
+        AppointmentId = task.AppointmentId,
+        TargetExternalClinic = task.TargetExternalClinic,
+        Action = (ReplicationActionKind)task.Action,
+        Payload = task.Payload,
+        CreatedAt = task.CreatedAt,
+        Done = task.Done,
+        DoneAt = task.DoneAt,
+    };
+
+    private static bool TokensMatch(string expected, string actual) =>
+        CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(actual));
+
+    private static string ShortHash(string value) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)))[..8].ToLowerInvariant();
+
+    private static string Truncate(string value, int max) => value.Length <= max ? value : value[..max];
+}

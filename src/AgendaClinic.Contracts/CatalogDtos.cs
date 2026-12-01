@@ -32,6 +32,8 @@ namespace AgendaClinic.Contracts
         public int[] ClinicIds { get; set; } = Array.Empty<int>();
         /// <summary>Weekdays the doctor works at the calling clinic.</summary>
         public DayOfWeek[] WorkingDaysAtCurrentClinic { get; set; } = Array.Empty<DayOfWeek>();
+        /// <summary>Relative URL of the doctor's busy-time .ics feed (with its token). Only sent to clinics where the doctor works.</summary>
+        public string? BusyFeedPath { get; set; }
     }
 
     /// <summary>A bookable procedure.</summary>

@@ -1,4 +1,5 @@
 using AgendaClinic.Application.Abstractions;
+using AgendaClinic.Infrastructure.Calendar;
 using AgendaClinic.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -23,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<IAgendaDbContext>(sp => sp.GetRequiredService<AgendaDbContext>());
         services.AddScoped<IDoctorScheduleLock, SqlDoctorScheduleLock>();
         services.AddScoped<DemoDataSeeder>();
+        services.AddSingleton<ICalendarCodec>(sp => new IcalNetCalendarCodec(sp.GetRequiredService<IClinicClock>().TimeZone));
         services.TryAddSingleton(TimeProvider.System);
         return services;
     }

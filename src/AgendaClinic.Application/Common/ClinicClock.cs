@@ -10,6 +10,9 @@ public sealed class ClinicClock(TimeProvider timeProvider, TimeZoneInfo timeZone
 
     /// <inheritdoc />
     public DateTime Now => TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), timeZone).DateTime;
+
+    /// <inheritdoc />
+    public TimeZoneInfo TimeZone => timeZone;
 }
 
 /// <summary>Agenda change notifier that does nothing (used when real-time is not configured).</summary>

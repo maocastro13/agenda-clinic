@@ -7,6 +7,9 @@ public interface IClinicClock
 {
     /// <summary>Now, as local time of the clinics (no offset).</summary>
     DateTime Now { get; }
+
+    /// <summary>Time zone of the clinics.</summary>
+    TimeZoneInfo TimeZone { get; }
 }
 
 /// <summary>Publishes agenda changes to connected clients (SignalR in the API).</summary>

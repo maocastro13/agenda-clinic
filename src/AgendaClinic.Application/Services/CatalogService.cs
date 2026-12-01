@@ -39,6 +39,7 @@ public sealed class CatalogService(IAgendaDbContext db)
                 ClinicIds = d.Schedules.Select(s => s.ClinicId).Distinct().OrderBy(id => id).ToArray(),
                 WorkingDaysAtCurrentClinic = d.Schedules.Where(s => s.ClinicId == callerClinicId)
                     .Select(s => s.DayOfWeek).Distinct().OrderBy(day => day).ToArray(),
+                BusyFeedPath = d.Schedules.Any(s => s.ClinicId == callerClinicId) ? FederationService.BusyFeedPath(d.Id, d.IcsToken) : null,
             })
             .ToList();
     }
