@@ -26,3 +26,19 @@
 ## ADR-004 — FluentAssertions 7.x
 - **Fecha:** 2026-12-01
 - **Decisión:** se fija FluentAssertions en 7.2.0 (licencia Apache 2.0). La versión 8 requiere una licencia comercial de Xceed.
+
+## ADR-005 — Reserva segura ante concurrencia
+- **Fecha:** 2026-12-01
+- **Decisión:** `BookingService` abre una transacción `READ COMMITTED` y toma `sp_getapplock` exclusivo con la clave `doctor:{id}` (`@LockOwner = 'Transaction'`, timeout de 10 s) **antes** de releer la agenda y validar. El insert y la cola de replicación se confirman en la misma transacción. El bloqueo se libera con el commit o el rollback.
+- **Por qué no `SERIALIZABLE`:** el bloqueo por médico es explícito, no produce deadlocks por rangos de clave y también cubre los cruces entre sedes, porque el recurso es el médico y no la clínica.
+- **Verificación:** la prueba de integración lanza 5 rondas de dos reservas simultáneas del mismo horario; en cada ronda hay exactamente una respuesta 201 y una 409.
+
+## ADR-006 — Contrato HTTP de la API
+- **Fecha:** 2026-12-01
+- **Decisión:**
+  - Autenticación: un esquema propio `ClinicKey`, con política de autorización por defecto, de modo que todo endpoint exige clave salvo `/openapi` y `/swagger`. En la base solo se guarda el SHA-256 de la clave. Las claves `*-dev-key` son de demostración.
+  - **Toda** violación de agenda (incluidas la fecha pasada y el horario fuera de jornada) responde **409** con `ScheduleConflictResponse` (violaciones y `nextAvailableStart`), así el cliente maneja un solo caso. Los datos inválidos (paciente inexistente, campos obligatorios) responden 400 `ValidationProblem`. Lo que no existe o pertenece a otra sede responde 404, para no revelar su existencia.
+  - Cancelar es un `DELETE` lógico (`Status = Cancelled`).
+  - Los enums viajan como texto (`JsonStringEnumConverter`).
+  - Se usa OpenAPI nativo de .NET 10 (`/openapi/v1.json`) con Swagger UI (`/swagger`).
+  - La zona horaria es configurable (`Clinic:TimeZone`, por defecto `America/Bogota`), así la API puede correr en servidores con hora UTC (Azure).

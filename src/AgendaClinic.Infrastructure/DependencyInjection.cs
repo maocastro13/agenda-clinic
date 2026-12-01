@@ -1,0 +1,42 @@
+using AgendaClinic.Application.Abstractions;
+using AgendaClinic.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace AgendaClinic.Infrastructure;
+
+/// <summary>Service registration for the Infrastructure layer.</summary>
+public static class DependencyInjection
+{
+    /// <summary>Registers the EF Core context, the doctor schedule lock and the demo data seeder.</summary>
+    /// <exception cref="InvalidOperationException">When the <c>ConnectionStrings:AgendaClinic</c> setting is missing.</exception>
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("AgendaClinic")
+            ?? throw new InvalidOperationException(
+                "Missing connection string 'ConnectionStrings:AgendaClinic'. Configure it in appsettings.json, user secrets or environment variables.");
+
+        // No retry-on-failure: the execution strategy is incompatible with the user transactions used by SqlDoctorScheduleLock.
+        services.AddDbContext<AgendaDbContext>(options => options.UseSqlServer(connectionString));
+        services.AddScoped<IAgendaDbContext>(sp => sp.GetRequiredService<AgendaDbContext>());
+        services.AddScoped<IDoctorScheduleLock, SqlDoctorScheduleLock>();
+        services.AddScoped<DemoDataSeeder>();
+        services.TryAddSingleton(TimeProvider.System);
+        return services;
+    }
+
+    /// <summary>Applies pending migrations and, optionally, inserts the demo appointments.</summary>
+    public static async Task InitializeDatabaseAsync(this IServiceProvider services, bool seedDemoData, CancellationToken ct = default)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AgendaDbContext>();
+        await db.Database.MigrateAsync(ct);
+
+        if (seedDemoData)
+        {
+            await scope.ServiceProvider.GetRequiredService<DemoDataSeeder>().SeedAsync(ct);
+        }
+    }
+}
