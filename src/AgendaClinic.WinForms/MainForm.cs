@@ -26,6 +26,8 @@ namespace AgendaClinic.WinForms
         private bool _refreshing;
         private bool _refreshPending;
         private int _busyCount;
+        private AgendaRealtimeClient _realtime;
+        private bool _reconnectingHub;
 
         /// <summary>Creates the main form.</summary>
         public MainForm()
@@ -104,6 +106,7 @@ namespace AgendaClinic.WinForms
 
             BindAgenda(agenda);
             await RefreshBoldedDatesAsync(doctor).ConfigureAwait(true);
+            await RefreshPendingReplicationCountAsync().ConfigureAwait(true);
             SetStatus("Conectado a " + _api.BaseUrl + " como " + _currentClinic.Name, false);
         }
 
@@ -156,6 +159,129 @@ namespace AgendaClinic.WinForms
             monthCalendar.BoldedDates = dates.ToArray();
         }
 
+        private async Task RefreshPendingReplicationCountAsync()
+        {
+            List<ReplicationTaskDto> pending = await _api.GetReplicationTasksAsync(true, _lifetime.Token).ConfigureAwait(true);
+            replicationButton.Text = pending.Count == 0 ? "Cola de replicación" : "Cola de replicación (" + pending.Count + ")";
+        }
+
+        /// <summary>Creates a new hub connection for the current clinic key and starts it; never throws.</summary>
+        private async Task RestartRealtimeAsync(string clinicKey)
+        {
+            DisposeRealtime();
+            var client = new AgendaRealtimeClient(_api.BaseUrl, clinicKey);
+            client.AgendaChanged += Realtime_AgendaChanged;
+            client.ConnectionStateChanged += Realtime_ConnectionStateChanged;
+            _realtime = client;
+            ApplyRealtimeState(RealtimeState.Disconnected);
+            DoctorDto doctor = SelectedDoctor;
+            if (doctor != null)
+            {
+                await client.SubscribeDoctorAsync(doctor.Id).ConfigureAwait(true);
+            }
+
+            bool connected = await client.StartAsync().ConfigureAwait(true);
+            if (!connected && _realtime == client)
+            {
+                ApplyRealtimeState(RealtimeState.Disconnected);
+            }
+        }
+
+        private void DisposeRealtime()
+        {
+            if (_realtime != null)
+            {
+                _realtime.Dispose();
+                _realtime = null;
+            }
+        }
+
+        private void Realtime_ConnectionStateChanged(object sender, RealtimeState state)
+        {
+            if (IsHandleCreated && !IsDisposed)
+            {
+                BeginInvoke(new Action<RealtimeState>(ApplyRealtimeState), state);
+            }
+        }
+
+        private void Realtime_AgendaChanged(object sender, AgendaChangedEvent change)
+        {
+            if (IsHandleCreated && !IsDisposed)
+            {
+                BeginInvoke(new Action<AgendaChangedEvent>(HandleAgendaChanged), change);
+            }
+        }
+
+        /// <summary>Shows the hub state and runs the polling fallback only while the hub is not connected.</summary>
+        private void ApplyRealtimeState(RealtimeState state)
+        {
+            switch (state)
+            {
+                case RealtimeState.Connected:
+                    pollingTimer.Enabled = false;
+                    realtimeLabel.Text = "Tiempo real: conectado";
+                    realtimeLabel.ForeColor = Color.FromArgb(30, 110, 60);
+                    break;
+                case RealtimeState.Reconnecting:
+                    pollingTimer.Enabled = true;
+                    realtimeLabel.Text = "Tiempo real: reconectando – actualizando cada " + _settings.PollingSeconds + " s";
+                    realtimeLabel.ForeColor = Color.DarkOrange;
+                    break;
+                default:
+                    pollingTimer.Enabled = true;
+                    realtimeLabel.Text = "Tiempo real no disponible – actualizando cada " + _settings.PollingSeconds + " s";
+                    realtimeLabel.ForeColor = ColorHelper.ErrorRed;
+                    break;
+            }
+        }
+
+        private async void HandleAgendaChanged(AgendaChangedEvent change)
+        {
+            DoctorDto doctor = SelectedDoctor;
+            if (doctor == null || change.DoctorId != doctor.Id || _currentClinic == null)
+            {
+                return;
+            }
+
+            try
+            {
+                DateTime day = monthCalendar.SelectionStart.Date;
+                bool affectsDay = change.Start.Date == day || (change.PreviousStart.HasValue && change.PreviousStart.Value.Date == day);
+                if (affectsDay)
+                {
+                    await RefreshAgendaAsync();
+                }
+                else
+                {
+                    await RefreshBoldedDatesAsync(doctor);
+                }
+
+                string action;
+                switch (change.Kind)
+                {
+                    case AgendaChangeKind.Created:
+                        action = "creada";
+                        break;
+                    case AgendaChangeKind.Updated:
+                        action = "movida";
+                        break;
+                    default:
+                        action = "cancelada";
+                        break;
+                }
+
+                string where = change.ClinicId == _currentClinic.Id ? "en esta sede" : "en otra sede";
+                SetStatus("Actualizado en tiempo real: cita " + action + " " + where + " " + change.Start.ToString("HH:mm", AgendaFormatter.Culture), false);
+            }
+            catch (ApiException ex)
+            {
+                SetStatus(ex.Message, true);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
+
         private async Task ReloadAllAsync()
         {
             var entry = clinicCombo.SelectedItem as ClientSettings.ClinicEntry;
@@ -188,10 +314,13 @@ namespace AgendaClinic.WinForms
                 ApplyClinicBranding();
                 FillDoctors(doctors);
                 await RefreshAgendaAsync().ConfigureAwait(true);
+                await RestartRealtimeAsync(entry.Key).ConfigureAwait(true);
             }
             catch (ApiException ex)
             {
                 _currentClinic = null;
+                DisposeRealtime();
+                ApplyRealtimeState(RealtimeState.Disconnected);
                 agendaList.Items.Clear();
                 SetStatus(ex.Message, true);
             }
@@ -358,7 +487,7 @@ namespace AgendaClinic.WinForms
             _itemFont = new Font("Segoe UI", 9.5F);
             monthCalendar.SetDate(DateTime.Today);
             dateLabel.Text = AgendaFormatter.FormatLongDate(DateTime.Today);
-            toolTip.SetToolTip(icsLink, "Copia la dirección del feed .ics (el token se configura en F5).");
+            toolTip.SetToolTip(icsLink, "Copia la dirección del feed .ics con las horas ocupadas del médico.");
 
             _suppressEvents = true;
             foreach (ClientSettings.ClinicEntry clinic in _settings.Clinics)
@@ -385,6 +514,7 @@ namespace AgendaClinic.WinForms
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
             pollingTimer.Enabled = false;
+            DisposeRealtime();
             _lifetime.Cancel();
             if (_api != null)
             {
@@ -416,6 +546,11 @@ namespace AgendaClinic.WinForms
             }
 
             ShowDoctorInfo();
+            if (_realtime != null && SelectedDoctor != null)
+            {
+                await _realtime.SubscribeDoctorAsync(SelectedDoctor.Id);
+            }
+
             await RefreshAgendaAsync();
         }
 
@@ -431,7 +566,67 @@ namespace AgendaClinic.WinForms
 
         private async void pollingTimer_Tick(object sender, EventArgs e)
         {
+            if (_currentClinic == null)
+            {
+                await ReloadAllAsync();
+                return;
+            }
+
             await RefreshAgendaAsync();
+            await TryReconnectRealtimeAsync();
+        }
+
+        private async Task TryReconnectRealtimeAsync()
+        {
+            AgendaRealtimeClient client = _realtime;
+            if (client == null || _reconnectingHub || client.State != RealtimeState.Disconnected)
+            {
+                return;
+            }
+
+            _reconnectingHub = true;
+            try
+            {
+                await client.StartAsync();
+            }
+            finally
+            {
+                _reconnectingHub = false;
+            }
+        }
+
+        private async void replicationButton_Click(object sender, EventArgs e)
+        {
+            using (var form = new ReplicationForm(_api))
+            {
+                form.ShowDialog(this);
+            }
+
+            try
+            {
+                await RefreshPendingReplicationCountAsync();
+            }
+            catch (ApiException ex)
+            {
+                SetStatus(ex.Message, true);
+            }
+        }
+
+        private async void importButton_Click(object sender, EventArgs e)
+        {
+            DoctorDto doctor = SelectedDoctor;
+            if (doctor == null)
+            {
+                return;
+            }
+
+            using (var form = new ImportIcsForm(_api, doctor))
+            {
+                if (form.ShowDialog(this) == DialogResult.OK)
+                {
+                    await RefreshAgendaAsync();
+                }
+            }
         }
 
         private async void refreshButton_Click(object sender, EventArgs e)
@@ -520,11 +715,18 @@ namespace AgendaClinic.WinForms
                 return;
             }
 
-            string url = _api.BaseUrl + "api/doctors/" + doctor.Id + "/busy.ics?token=";
+            if (string.IsNullOrEmpty(doctor.BusyFeedPath))
+            {
+                MessageBox.Show(this, "Este médico no trabaja en esta sede; solo su sede puede compartir el enlace.", "Enlace .ics", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            string url = _api.BaseUrl + doctor.BusyFeedPath.TrimStart('/');
             try
             {
                 Clipboard.SetText(url);
-                MessageBox.Show(this, "Enlace copiado al portapapeles:\n" + url + "\n\nEl token se configura en F5.", "Enlace .ics", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                SetStatus("Enlace copiado al portapapeles", false);
+                toolTip.Show("Enlace copiado al portapapeles", icsLink, 0, icsLink.Height + 4, 2500);
             }
             catch (System.Runtime.InteropServices.ExternalException)
             {
@@ -568,6 +770,21 @@ namespace AgendaClinic.WinForms
             {
                 textColor = Color.DimGray;
                 font = _busyFont ?? e.Font;
+                var bar = new Rectangle(e.Bounds.X, e.Bounds.Y + 2, 8, e.Bounds.Height - 4);
+                if (item.Busy.Kind == BusyBlockKind.External)
+                {
+                    using (var hatch = new System.Drawing.Drawing2D.HatchBrush(System.Drawing.Drawing2D.HatchStyle.WideUpwardDiagonal, ColorHelper.BusyGray, ColorHelper.BusyBackground))
+                    {
+                        e.Graphics.FillRectangle(hatch, bar);
+                    }
+                }
+                else
+                {
+                    using (var solid = new SolidBrush(ColorHelper.BusyGray))
+                    {
+                        e.Graphics.FillRectangle(solid, bar);
+                    }
+                }
             }
             else
             {

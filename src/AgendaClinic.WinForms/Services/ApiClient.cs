@@ -120,6 +120,41 @@ namespace AgendaClinic.WinForms.Services
             return SendAsync<AvailabilityDto>(HttpMethod.Get, url, null, ct);
         }
 
+        /// <summary>Lists the manual replication tasks of the calling clinic.</summary>
+        /// <param name="pendingOnly">True to return only tasks not yet done.</param>
+        /// <param name="ct">Cancellation.</param>
+        public Task<List<ReplicationTaskDto>> GetReplicationTasksAsync(bool pendingOnly, CancellationToken ct)
+        {
+            return SendAsync<List<ReplicationTaskDto>>(HttpMethod.Get, "api/replication-tasks?pendingOnly=" + (pendingOnly ? "true" : "false"), null, ct);
+        }
+
+        /// <summary>Marks a replication task as done or pending.</summary>
+        /// <param name="id">Task identifier.</param>
+        /// <param name="done">New state.</param>
+        /// <param name="ct">Cancellation.</param>
+        public Task<ReplicationTaskDto> SetReplicationDoneAsync(int id, bool done, CancellationToken ct)
+        {
+            return SendAsync<ReplicationTaskDto>(HttpMethod.Put, "api/replication-tasks/" + id.ToString(CultureInfo.InvariantCulture) + "/done", new SetReplicationDoneRequest { Done = done }, ct);
+        }
+
+        /// <summary>Imports iCalendar text as external blocks of a doctor.</summary>
+        /// <param name="doctorId">Doctor.</param>
+        /// <param name="source">Origin label; re-importing it replaces its blocks.</param>
+        /// <param name="content">The .ics text.</param>
+        /// <param name="ct">Cancellation.</param>
+        public async Task<ImportIcsResult> ImportIcsAsync(int doctorId, string source, string content, CancellationToken ct)
+        {
+            string url = "api/doctors/" + doctorId.ToString(CultureInfo.InvariantCulture) + "/external-blocks/import";
+            try
+            {
+                return await SendAsync<ImportIcsResult>(HttpMethod.Post, url, new ImportIcsRequest { Source = source, Content = content }, ct).ConfigureAwait(true);
+            }
+            catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+            {
+                throw new ApiException(HttpStatusCode.NotFound, "Este médico no trabaja en esta sede; solo sus sedes pueden importar calendarios.");
+            }
+        }
+
         /// <summary>Releases the HTTP client.</summary>
         public void Dispose()
         {

@@ -36,6 +36,13 @@ namespace AgendaClinic.WinForms
             this.showBusyCheck = new System.Windows.Forms.CheckBox();
             this.icsLink = new System.Windows.Forms.LinkLabel();
             this.readmeLink = new System.Windows.Forms.LinkLabel();
+            this.replicationButton = new System.Windows.Forms.Button();
+            this.importButton = new System.Windows.Forms.Button();
+            this.legendTitleLabel = new System.Windows.Forms.Label();
+            this.legendOwnLabel = new System.Windows.Forms.Label();
+            this.legendOtherLabel = new System.Windows.Forms.Label();
+            this.legendExternalLabel = new System.Windows.Forms.Label();
+            this.legendConflictLabel = new System.Windows.Forms.Label();
             this.centerPanel = new System.Windows.Forms.Panel();
             this.agendaList = new System.Windows.Forms.ListBox();
             this.buttonsPanel = new System.Windows.Forms.Panel();
@@ -46,6 +53,7 @@ namespace AgendaClinic.WinForms
             this.dateLabel = new System.Windows.Forms.Label();
             this.statusStrip = new System.Windows.Forms.StatusStrip();
             this.statusLabel = new System.Windows.Forms.ToolStripStatusLabel();
+            this.realtimeLabel = new System.Windows.Forms.ToolStripStatusLabel();
             this.pollingTimer = new System.Windows.Forms.Timer(this.components);
             this.toolTip = new System.Windows.Forms.ToolTip(this.components);
             this.headerPanel.SuspendLayout();
@@ -115,6 +123,13 @@ namespace AgendaClinic.WinForms
             // leftPanel
             // 
             this.leftPanel.BackColor = System.Drawing.Color.White;
+            this.leftPanel.Controls.Add(this.legendConflictLabel);
+            this.leftPanel.Controls.Add(this.legendExternalLabel);
+            this.leftPanel.Controls.Add(this.legendOtherLabel);
+            this.leftPanel.Controls.Add(this.legendOwnLabel);
+            this.leftPanel.Controls.Add(this.legendTitleLabel);
+            this.leftPanel.Controls.Add(this.importButton);
+            this.leftPanel.Controls.Add(this.replicationButton);
             this.leftPanel.Controls.Add(this.readmeLink);
             this.leftPanel.Controls.Add(this.icsLink);
             this.leftPanel.Controls.Add(this.showBusyCheck);
@@ -320,7 +335,8 @@ namespace AgendaClinic.WinForms
             // statusStrip
             // 
             this.statusStrip.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
-            this.statusLabel});
+            this.statusLabel,
+            this.realtimeLabel});
             this.statusStrip.Location = new System.Drawing.Point(0, 678);
             this.statusStrip.Name = "statusStrip";
             this.statusStrip.Size = new System.Drawing.Size(1100, 22);
@@ -329,8 +345,86 @@ namespace AgendaClinic.WinForms
             // statusLabel
             // 
             this.statusLabel.Name = "statusLabel";
-            this.statusLabel.Size = new System.Drawing.Size(88, 17);
+            this.statusLabel.Size = new System.Drawing.Size(900, 17);
+            this.statusLabel.Spring = true;
             this.statusLabel.Text = "Sin conexión";
+            this.statusLabel.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            //
+            // realtimeLabel
+            //
+            this.realtimeLabel.Name = "realtimeLabel";
+            this.realtimeLabel.Size = new System.Drawing.Size(150, 17);
+            this.realtimeLabel.Text = "Tiempo real: conectando…";
+            //
+            // replicationButton
+            //
+            this.replicationButton.Location = new System.Drawing.Point(12, 424);
+            this.replicationButton.Name = "replicationButton";
+            this.replicationButton.Size = new System.Drawing.Size(270, 30);
+            this.replicationButton.TabIndex = 9;
+            this.replicationButton.Text = "Cola de replicación";
+            this.replicationButton.UseVisualStyleBackColor = true;
+            this.replicationButton.Click += new System.EventHandler(this.replicationButton_Click);
+            //
+            // importButton
+            //
+            this.importButton.Location = new System.Drawing.Point(12, 458);
+            this.importButton.Name = "importButton";
+            this.importButton.Size = new System.Drawing.Size(270, 30);
+            this.importButton.TabIndex = 10;
+            this.importButton.Text = "Importar .ics…";
+            this.importButton.UseVisualStyleBackColor = true;
+            this.importButton.Click += new System.EventHandler(this.importButton_Click);
+            //
+            // legendTitleLabel
+            //
+            this.legendTitleLabel.AutoSize = true;
+            this.legendTitleLabel.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.legendTitleLabel.Location = new System.Drawing.Point(12, 498);
+            this.legendTitleLabel.Name = "legendTitleLabel";
+            this.legendTitleLabel.Size = new System.Drawing.Size(55, 15);
+            this.legendTitleLabel.TabIndex = 11;
+            this.legendTitleLabel.Text = "Leyenda";
+            //
+            // legendOwnLabel
+            //
+            this.legendOwnLabel.AutoSize = true;
+            this.legendOwnLabel.ForeColor = System.Drawing.Color.FromArgb(30, 90, 168);
+            this.legendOwnLabel.Location = new System.Drawing.Point(12, 516);
+            this.legendOwnLabel.Name = "legendOwnLabel";
+            this.legendOwnLabel.Size = new System.Drawing.Size(200, 15);
+            this.legendOwnLabel.TabIndex = 12;
+            this.legendOwnLabel.Text = "▌ Azul / color: cita propia";
+            //
+            // legendOtherLabel
+            //
+            this.legendOtherLabel.AutoSize = true;
+            this.legendOtherLabel.ForeColor = System.Drawing.Color.Gray;
+            this.legendOtherLabel.Location = new System.Drawing.Point(12, 534);
+            this.legendOtherLabel.Name = "legendOtherLabel";
+            this.legendOtherLabel.Size = new System.Drawing.Size(200, 15);
+            this.legendOtherLabel.TabIndex = 13;
+            this.legendOtherLabel.Text = "▌ Gris: ocupado en otra sede";
+            //
+            // legendExternalLabel
+            //
+            this.legendExternalLabel.AutoSize = true;
+            this.legendExternalLabel.ForeColor = System.Drawing.Color.Gray;
+            this.legendExternalLabel.Location = new System.Drawing.Point(12, 552);
+            this.legendExternalLabel.Name = "legendExternalLabel";
+            this.legendExternalLabel.Size = new System.Drawing.Size(200, 15);
+            this.legendExternalLabel.TabIndex = 14;
+            this.legendExternalLabel.Text = "▨ Gris rayado: agenda externa";
+            //
+            // legendConflictLabel
+            //
+            this.legendConflictLabel.AutoSize = true;
+            this.legendConflictLabel.ForeColor = System.Drawing.Color.FromArgb(192, 32, 38);
+            this.legendConflictLabel.Location = new System.Drawing.Point(12, 570);
+            this.legendConflictLabel.Name = "legendConflictLabel";
+            this.legendConflictLabel.Size = new System.Drawing.Size(200, 15);
+            this.legendConflictLabel.TabIndex = 15;
+            this.legendConflictLabel.Text = "▌ Rojo: conflicto";
             // 
             // pollingTimer
             // 
@@ -393,6 +487,14 @@ namespace AgendaClinic.WinForms
         private System.Windows.Forms.Label dateLabel;
         private System.Windows.Forms.StatusStrip statusStrip;
         private System.Windows.Forms.ToolStripStatusLabel statusLabel;
+        private System.Windows.Forms.ToolStripStatusLabel realtimeLabel;
+        private System.Windows.Forms.Button replicationButton;
+        private System.Windows.Forms.Button importButton;
+        private System.Windows.Forms.Label legendTitleLabel;
+        private System.Windows.Forms.Label legendOwnLabel;
+        private System.Windows.Forms.Label legendOtherLabel;
+        private System.Windows.Forms.Label legendExternalLabel;
+        private System.Windows.Forms.Label legendConflictLabel;
         private System.Windows.Forms.Timer pollingTimer;
         private System.Windows.Forms.ToolTip toolTip;
     }
