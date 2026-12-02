@@ -7,6 +7,7 @@ namespace AgendaClinic.Api.OpenApi;
 /// <summary>Documents the <c>X-Clinic-Key</c> header so it can be entered in Swagger UI.</summary>
 internal sealed class ClinicKeySecurityTransformer : IOpenApiDocumentTransformer
 {
+    /// <inheritdoc />
     public Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
     {
         const string schemeId = "ClinicKey";

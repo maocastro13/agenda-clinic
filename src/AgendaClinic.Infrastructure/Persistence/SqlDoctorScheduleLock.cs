@@ -54,12 +54,14 @@ public sealed class SqlDoctorScheduleLock(AgendaDbContext db) : IDoctorScheduleL
     {
         private bool _committed;
 
+        /// <inheritdoc />
         public async Task CommitAsync(CancellationToken cancellationToken = default)
         {
             await transaction.CommitAsync(cancellationToken);
             _committed = true;
         }
 
+        /// <inheritdoc />
         public async ValueTask DisposeAsync()
         {
             if (!_committed)

@@ -7,6 +7,7 @@ namespace AgendaClinic.Application.Services;
 /// <summary>Entity → DTO mapping.</summary>
 internal static class Mapping
 {
+    /// <summary>Maps an appointment (with doctor, patient, procedure and services loaded) to its DTO.</summary>
     public static AppointmentDto ToDto(this Appointment a) => new()
     {
         Id = a.Id,
@@ -28,6 +29,7 @@ internal static class Mapping
         Services = a.Services.Select(s => s.Name).ToList(),
     };
 
+    /// <summary>Maps a patient to its DTO.</summary>
     public static PatientDto ToDto(this Patient p) => new()
     {
         Id = p.Id,
@@ -37,6 +39,7 @@ internal static class Mapping
         Email = p.Email,
     };
 
+    /// <summary>Maps a procedure to its DTO.</summary>
     public static ProcedureDto ToDto(this Procedure p) => new()
     {
         Id = p.Id,
@@ -46,6 +49,7 @@ internal static class Mapping
         Color = p.Color,
     };
 
+    /// <summary>Maps a scheduling violation to its DTO.</summary>
     public static ViolationDto ToDto(this SchedulingViolation v) => new()
     {
         Code = v.Code.ToString(),
