@@ -1,33 +1,170 @@
 # AgendaClinic
 
-Agenda médica centralizada para clínicas con varias sedes y médicos que trabajan en varias clínicas. Evita el *overbooking* validando intervalos completos (con buffers y tiempos de traslado), sincroniza las sedes en tiempo real y federa la disponibilidad del médico con otras clínicas mediante iCalendar (`.ics`).
+[![CI](https://github.com/maocastro13/agenda-clinic/actions/workflows/ci.yml/badge.svg)](https://github.com/maocastro13/agenda-clinic/actions/workflows/ci.yml)
 
-> Proyecto final del curso **CST450 — Programación para el desarrollo de aplicaciones** (Tiffin University) y pieza de portafolio.
+Agenda médica centralizada para clínicas con varias sedes y para médicos que trabajan en varias clínicas.
+
+- **Evita el overbooking:** valida intervalos completos e incluye en el cálculo los buffers de preparación y los tiempos de traslado entre sedes. La reserva es segura aunque dos sedes reserven al mismo tiempo.
+- **Sincroniza en tiempo real:** las sedes ven los cambios al instante gracias a SignalR.
+- **Agenda federada:** comparte la disponibilidad del médico con otras clínicas mediante iCalendar (`.ics`), sin exponer datos de pacientes.
+
+> Proyecto final del curso **CST450 — Programación para el desarrollo de aplicaciones** (Tiffin University), actividad 7.2. Autor: **Mauricio Andrés Castro**.
+
+![Pantalla principal](docs/capturas/01-principal.png)
+
+---
+
+## El problema
+
+Lo validé con una recepcionista de una clínica de cirugía estética en Bogotá:
+
+1. **Sedes desincronizadas:** una cita creada en la sede 1 no se ve en las demás sedes en tiempo real.
+2. **Médicos que trabajan en varias clínicas:** cada clínica usa un software distinto, casi siempre cerrado. Las recepcionistas copian a mano cada cita en los otros sistemas, lo que genera retrabajo y **overbooking**.
+
+## La solución
+
+| Necesidad | Cómo la resuelve AgendaClinic |
+|---|---|
+| Que todas las sedes vean la misma agenda | Una base de datos central con una API. Los cambios se avisan por **SignalR**, y si se cae la conexión un `Timer` actualiza cada 30 s. |
+| No agendar dos citas que se cruzan | Validación por **intervalos** (`A.Start < B.End && B.Start < A.End`), con **buffer** después de cada procedimiento y **tiempo de traslado** si la cita anterior o siguiente es en otra sede. |
+| Que dos recepcionistas no reserven el mismo horario a la vez | Transacción con bloqueo por médico (`sp_getapplock`). La segunda reserva recibe **409** con el **siguiente horario libre**. |
+| Privacidad entre clínicas (Ley 1581 de 2012) | Cada sede ve el detalle solo de sus citas. De las demás sedes solo ve "Ocupado – otra sede". |
+| Clínicas externas con otros sistemas | **Exporta** un feed `.ics` de ocupados por médico, **importa** `.ics` de otras agendas y lleva una **cola de replicación** para los sistemas que no aceptan `.ics`. |
+
+Más detalle en [docs/arquitectura.md](docs/arquitectura.md), donde están los diagramas de arquitectura, el ERD y la secuencia de concurrencia, y en [docs/decisions.md](docs/decisions.md), con las decisiones de diseño.
+
+---
+
+## Capturas
+
+| Nueva cita | Conflicto con el próximo horario libre |
+|---|---|
+| ![Nueva cita](docs/capturas/02-nueva-cita.png) | ![Conflicto](docs/capturas/04-conflicto.png) |
+
+| Confirmación | Disponibilidad antes de reservar |
+|---|---|
+| ![Confirmación](docs/capturas/03-confirmacion.png) | ![Disponibilidad](docs/capturas/05-disponibilidad.png) |
+
+| Cola de replicación | Importar `.ics` | Nuevo paciente |
+|---|---|---|
+| ![Replicación](docs/capturas/07-replicacion.png) | ![Importar .ics](docs/capturas/08-importar-ics.png) | ![Paciente](docs/capturas/06-paciente.png) |
+
+---
+
+## Cómo ejecutarlo en local
+
+### Requisitos
+
+1. **SDK de .NET 10:** <https://dotnet.microsoft.com/download/dotnet/10.0>
+2. **SQL Server LocalDB:** viene con Visual Studio, en la carga de trabajo "Almacenamiento y procesamiento de datos". También se puede instalar con SQL Server Express. Para comprobarlo: `sqllocaldb info`.
+3. **.NET Framework 4.8:** ya viene en Windows 10 y 11.
+
+La API crea la base de datos `AgendaClinic` en LocalDB y carga datos de demostración la primera vez que arranca. No hay que ejecutar scripts SQL.
+
+### Opción A: un solo comando (recomendada)
+
+Desde la carpeta de la solución:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\run-demo.ps1
+```
+
+El script compila, arranca la API en `http://localhost:5138` y abre **dos** clientes. En cada uno, elija una sede distinta en **"Actuar como"** para ver la sincronización en tiempo real y el filtro de privacidad.
+
+### Opción B: Visual Studio 2022 o 2026 (solución completa)
+
+1. Abra `AgendaClinic.sln`.
+2. En la barra de herramientas, elija el perfil de inicio **"API + WinForms"**, que se configura en `AgendaClinic.slnLaunch`. Si no aparece, use *Configurar proyectos de inicio → Varios proyectos de inicio* y marque `AgendaClinic.Api` y `AgendaClinic.WinForms`.
+3. Pulse **F5**.
+
+### Opción C: Visual Studio 2019
+
+VS 2019 no abre proyectos de .NET 10, así que la API se arranca desde la consola y el cliente desde VS 2019:
+
+```powershell
+dotnet run --project src\AgendaClinic.Api --launch-profile http
+```
+
+Después abra `AgendaClinic.Desktop.sln` en Visual Studio 2019, que contiene el cliente WinForms en .NET Framework 4.8, y pulse **F5**.
+
+### Configuración
+
+- **Cliente:** en `src/AgendaClinic.WinForms/appsettings.json` se configuran la URL de la API (`Api:BaseUrl`), las sedes con sus claves y el intervalo del polling de respaldo.
+- **Claves de demostración:** `chico-dev-key`, `usaquen-dev-key` y `salitre-dev-key`. Son públicas y solo sirven en local; la base de datos guarda únicamente su hash SHA-256.
+- **API:** en `src/AgendaClinic.Api/appsettings.json` se configuran la cadena de conexión y la zona horaria. Swagger está en <http://localhost:5138/swagger>.
+
+### Pruebas
+
+```powershell
+dotnet test AgendaClinic.sln
+```
+
+Hay **76 pruebas**:
+
+- **48 de dominio:** overlap, buffers, traslado, jornada laboral, fechas pasadas y disponibilidad.
+- **28 de integración** contra SQL Server LocalDB real: CRUD, privacidad, 409, **dos reservas simultáneas donde exactamente una gana**, SignalR, `.ics` y replicación.
+
+GitHub Actions las ejecuta en cada push.
+
+### Guion de demostración (5 minutos)
+
+1. **Privacidad:** en la sede Chicó, seleccione a la **Dra. Laura Pérez** y el **miércoles 2 de diciembre**. Verá sus citas con detalle, una cita de Usaquén como "Ocupado – otra sede" (en gris) y un bloque importado de su calendario personal (en gris rayado).
+2. **Anti-overbooking:** en **Nueva cita**, intente reservar a las 9:00. La API responde con conflicto, el panel rojo explica por qué y el botón **"Usar próximo horario libre"** propone el viernes 4 a las 8:00.
+3. **Disponibilidad:** con **Ver disponibilidad…** se ven los horarios libres antes de reservar.
+4. **Tiempo real:** abra un segundo cliente como Usaquén con la misma doctora. Lo que reserve o cancele en una sede aparece en la otra en menos de un segundo.
+5. **Agenda federada:** con **Copiar enlace .ics del médico** obtiene un feed al que se pueden suscribir Google u Outlook. **Importar .ics…** bloquea la agenda con eventos externos, y **Cola de replicación** lista lo que hay que copiar a mano en las clínicas sin integración.
+
+---
+
+## Requisitos del curso (actividad 7.2)
+
+**Formularios (se piden al menos 3; hay 6):** `MainForm`, `AppointmentForm`, `AvailabilityForm`, `PatientForm`, `ReplicationForm` e `ImportIcsForm`. Todos están diseñados con el Designer de Visual Studio, en archivos `*.Designer.cs`.
+
+| Control o concepto | Dónde se usa |
+|---|---|
+| Diseño con el IDE (Designer) | Los 6 formularios: el layout está en `*.Designer.cs` y la lógica en `*.cs` |
+| `Font` | Segoe UI con jerarquía: títulos de 16 pt en negrita, secciones de 11 pt y texto de 9 pt |
+| `LinkLabel` | "Copiar enlace .ics del médico" y "Abrir manual (README)" en la pantalla principal |
+| Colores | Encabezado y botones en azul y blanco, color propio de cada procedimiento, gris para otras sedes, gris rayado para agenda externa y rojo para conflictos |
+| `PictureBox` | Logo de la clínica y avatar del médico, generados con GDI+ (`LogoFactory`, `AvatarFactory`) |
+| `ListBox` | Citas del día dibujadas a mano (`DrawMode.OwnerDrawFixed`) y horarios disponibles |
+| `CheckedListBox` | Servicios adicionales de la cita y cola de replicación (marcar como hecha) |
+| `ComboBox` | Sede ("Actuar como"), médico, paciente y procedimiento |
+| `MonthCalendar` | Día seleccionado, con los días que tienen citas en negrita (`BoldedDates`) |
+| `DateTimePicker` | Fecha y hora de la cita |
+| `CheckBox` | "Enviar recordatorio", "Mostrar ocupados de otras sedes" y "Mostrar solo pendientes" |
+| `RadioButton` | Tipo de cita (presencial o virtual) y fuente del `.ics` (archivo o URL) |
+| `Timer` | Polling de respaldo cuando se cae la conexión en tiempo real |
+
+**Temas de semanas anteriores:**
+
+- **Decisiones:** `if` en las validaciones de `AppointmentForm`; `switch` en `AgendaFormatter.AbbreviateDay`, en `ReplicationForm.ActionLabel` y en el tipo de cambio recibido en tiempo real.
+- **Ciclos:** `for` sobre los días laborales (`AgendaFormatter.FormatWorkingDays`) y los servicios marcados; `foreach` sobre las violaciones del 409 y en el armado de la agenda.
+- **Arreglos:** `DayOfWeek[]` de días laborales, `string[] ServiceCatalog.AdditionalServices`, `Color[]` de la paleta de avatares y `DateTime[]` en `BoldedDates`.
+- **Métodos:** nombres descriptivos y responsabilidad única; por ejemplo `RefreshBoldedDatesAsync`, `BindAgenda` y `ApplyClinicBranding`.
+- **Separación de responsabilidades:** la interfaz no contiene reglas de negocio. Las calcula el dominio en la API y el cliente solo las muestra.
+
+**Paso 2 opcional (base de datos):** SQL Server con 11 tablas, migraciones de EF Core y datos semilla. La aplicación guarda y consulta citas, pacientes, bloqueos externos y tareas de replicación.
+
+---
 
 ## Arquitectura
 
 | Proyecto | Framework | Rol |
 |---|---|---|
-| `AgendaClinic.Domain` | .NET 10 | Entidades y reglas de negocio (overlap, buffers, traslado, horario laboral) |
+| `AgendaClinic.Domain` | .NET 10 | Entidades y reglas de negocio puras |
 | `AgendaClinic.Contracts` | .NET Standard 2.0 | DTOs compartidos entre la API y el cliente |
 | `AgendaClinic.Application` | .NET 10 | Casos de uso e interfaces |
-| `AgendaClinic.Infrastructure` | .NET 10 | EF Core + SQL Server, Ical.Net |
-| `AgendaClinic.Api` | .NET 10 | ASP.NET Core Web API, SignalR, OpenAPI |
-| `AgendaClinic.WinForms` | .NET Framework 4.8 | Cliente de escritorio (se abre en Visual Studio 2019) |
+| `AgendaClinic.Infrastructure` | .NET 10 | EF Core + SQL Server, `sp_getapplock` e Ical.Net |
+| `AgendaClinic.Api` | .NET 10 | Web API, SignalR y OpenAPI/Swagger |
+| `AgendaClinic.WinForms` | .NET Framework 4.8 | Cliente de escritorio (se abre en VS 2019, 2022 y 2026) |
+| `tests/*` | .NET 10 | xUnit + FluentAssertions, con integración sobre LocalDB |
 
-El motivo de combinar .NET Framework 4.8 y .NET 10 está explicado en [docs/decisions.md](docs/decisions.md) (ADR-001).
+El cliente usa .NET Framework 4.8 para cumplir el requisito de Visual Studio 2019, y la API usa .NET 10 LTS. Ver ADR-001 y ADR-007 en [docs/decisions.md](docs/decisions.md).
 
-## Requisitos
+## Trabajo futuro
 
-- SDK de .NET 10
-- SQL Server LocalDB
-- Visual Studio 2019 o posterior para el cliente (`AgendaClinic.Desktop.sln`), y Visual Studio 2022 o posterior para la solución completa (`AgendaClinic.sln`)
-
-## Compilar y probar
-
-```powershell
-dotnet build AgendaClinic.sln
-dotnet test AgendaClinic.sln
-```
-
-*Las instrucciones completas de ejecución, las capturas y los diagramas se agregan en la fase F6 (ver [docs/plan.md](docs/plan.md)).*
+- **HL7 FHIR R4:** el modelo ya usa nombres compatibles (Practitioner, Schedule, Slot, Appointment). El mapeo está en [docs/arquitectura.md](docs/arquitectura.md#trabajo-futuro-hl7-fhir-r4).
+- Despliegue en Azure App Service + Azure SQL con GitHub Actions.
+- Autenticación de usuarios con JWT, para no depender solo de la clave por sede.
+- Recordatorios reales por correo o WhatsApp (hoy solo se guarda la preferencia).

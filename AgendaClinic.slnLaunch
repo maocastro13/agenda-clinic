@@ -1,0 +1,16 @@
+[
+  {
+    "Name": "API + WinForms",
+    "Projects": [
+      {
+        "Path": "src\AgendaClinic.Api\AgendaClinic.Api.csproj",
+        "Action": "Start",
+        "DebugTarget": "http"
+      },
+      {
+        "Path": "src\AgendaClinic.WinForms\AgendaClinic.WinForms.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]
