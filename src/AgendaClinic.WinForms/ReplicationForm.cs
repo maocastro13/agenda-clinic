@@ -12,7 +12,7 @@ namespace AgendaClinic.WinForms
     /// <summary>Manual replication queue for external clinics without integration.</summary>
     public partial class ReplicationForm : Form
     {
-        private const int MaxPayloadPreview = 70;
+        private const int MaxPayloadPreview = 80;
         private readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
         private readonly List<ReplicationTaskDto> _tasks = new List<ReplicationTaskDto>();
         private readonly ApiClient _api;
@@ -46,6 +46,13 @@ namespace AgendaClinic.WinForms
         private static string FormatTask(ReplicationTaskDto task)
         {
             string payload = task.Payload.Replace("\r", " ").Replace("\n", " ").Trim();
+            string prefix = "Replicar en " + task.TargetExternalClinic + ": ";
+            if (payload.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                // The clinic is already shown before the dash; keep only what must be done.
+                payload = payload.Substring(prefix.Length);
+            }
+
             if (payload.Length > MaxPayloadPreview)
             {
                 payload = payload.Substring(0, MaxPayloadPreview) + "…";

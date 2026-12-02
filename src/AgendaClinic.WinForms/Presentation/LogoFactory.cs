@@ -38,20 +38,5 @@ namespace AgendaClinic.WinForms.Presentation
 
             return bitmap;
         }
-
-        /// <summary>Initials of a clinic name, ignoring the word "Sede" (e.g. "Sede Chicó" gives "C").</summary>
-        public static string InitialsOf(string clinicName)
-        {
-            string result = string.Empty;
-            foreach (string part in (clinicName ?? string.Empty).Split(' '))
-            {
-                if (part.Length > 0 && !string.Equals(part, "Sede", System.StringComparison.OrdinalIgnoreCase))
-                {
-                    result += char.ToUpperInvariant(part[0]);
-                }
-            }
-
-            return result.Length == 0 ? "AC" : (result.Length > 2 ? result.Substring(0, 2) : result);
-        }
     }
 }

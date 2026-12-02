@@ -139,6 +139,7 @@ namespace AgendaClinic.WinForms
             this.leftPanel.Controls.Add(this.doctorCombo);
             this.leftPanel.Controls.Add(this.doctorSectionLabel);
             this.leftPanel.Controls.Add(this.monthCalendar);
+            this.leftPanel.AutoScroll = true;
             this.leftPanel.Dock = System.Windows.Forms.DockStyle.Left;
             this.leftPanel.Location = new System.Drawing.Point(0, 64);
             this.leftPanel.Name = "leftPanel";
@@ -434,13 +435,13 @@ namespace AgendaClinic.WinForms
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(1100, 700);
+            this.ClientSize = new System.Drawing.Size(1080, 570);
             this.Controls.Add(this.centerPanel);
             this.Controls.Add(this.leftPanel);
             this.Controls.Add(this.statusStrip);
             this.Controls.Add(this.headerPanel);
             this.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.MinimumSize = new System.Drawing.Size(900, 600);
+            this.MinimumSize = new System.Drawing.Size(900, 560);
             this.Name = "MainForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "AgendaClinic";

@@ -337,7 +337,7 @@ namespace AgendaClinic.WinForms
         {
             Color color = ColorHelper.FromHex(_currentClinic.Color);
             Image old = logoBox.Image;
-            logoBox.Image = LogoFactory.Create(LogoFactory.InitialsOf(_currentClinic.Name), color, 96);
+            logoBox.Image = LogoFactory.Create("AC", color, 96);
             if (old != null)
             {
                 old.Dispose();

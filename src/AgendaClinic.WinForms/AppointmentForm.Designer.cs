@@ -68,7 +68,7 @@ namespace AgendaClinic.WinForms
             this.doctorLabel.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.doctorLabel.Location = new System.Drawing.Point(14, 44);
             this.doctorLabel.Name = "doctorLabel";
-            this.doctorLabel.Size = new System.Drawing.Size(526, 18);
+            this.doctorLabel.Size = new System.Drawing.Size(826, 18);
             this.doctorLabel.TabIndex = 1;
             this.doctorLabel.Text = "Médico";
             //
@@ -104,15 +104,15 @@ namespace AgendaClinic.WinForms
             this.patientCombo.FormattingEnabled = true;
             this.patientCombo.Location = new System.Drawing.Point(14, 122);
             this.patientCombo.Name = "patientCombo";
-            this.patientCombo.Size = new System.Drawing.Size(380, 23);
+            this.patientCombo.Size = new System.Drawing.Size(280, 23);
             this.patientCombo.TabIndex = 5;
             this.patientCombo.Format += new System.Windows.Forms.ListControlConvertEventHandler(this.patientCombo_Format);
             //
             // newPatientButton
             //
-            this.newPatientButton.Location = new System.Drawing.Point(400, 121);
+            this.newPatientButton.Location = new System.Drawing.Point(300, 121);
             this.newPatientButton.Name = "newPatientButton";
-            this.newPatientButton.Size = new System.Drawing.Size(140, 25);
+            this.newPatientButton.Size = new System.Drawing.Size(124, 25);
             this.newPatientButton.TabIndex = 6;
             this.newPatientButton.Text = "Nuevo paciente…";
             this.newPatientButton.UseVisualStyleBackColor = true;
@@ -133,7 +133,7 @@ namespace AgendaClinic.WinForms
             this.procedureCombo.FormattingEnabled = true;
             this.procedureCombo.Location = new System.Drawing.Point(14, 176);
             this.procedureCombo.Name = "procedureCombo";
-            this.procedureCombo.Size = new System.Drawing.Size(526, 23);
+            this.procedureCombo.Size = new System.Drawing.Size(410, 23);
             this.procedureCombo.TabIndex = 8;
             this.procedureCombo.Format += new System.Windows.Forms.ListControlConvertEventHandler(this.procedureCombo_Format);
             this.procedureCombo.SelectedIndexChanged += new System.EventHandler(this.StartInputsChanged);
@@ -159,7 +159,7 @@ namespace AgendaClinic.WinForms
             // timeLabel
             //
             this.timeLabel.AutoSize = true;
-            this.timeLabel.Location = new System.Drawing.Point(170, 212);
+            this.timeLabel.Location = new System.Drawing.Point(164, 212);
             this.timeLabel.Name = "timeLabel";
             this.timeLabel.Size = new System.Drawing.Size(34, 15);
             this.timeLabel.TabIndex = 11;
@@ -169,7 +169,7 @@ namespace AgendaClinic.WinForms
             //
             this.timePicker.CustomFormat = "HH:mm";
             this.timePicker.Format = System.Windows.Forms.DateTimePickerFormat.Custom;
-            this.timePicker.Location = new System.Drawing.Point(170, 230);
+            this.timePicker.Location = new System.Drawing.Point(164, 230);
             this.timePicker.Name = "timePicker";
             this.timePicker.ShowUpDown = true;
             this.timePicker.Size = new System.Drawing.Size(80, 23);
@@ -178,9 +178,9 @@ namespace AgendaClinic.WinForms
             //
             // availabilityButton
             //
-            this.availabilityButton.Location = new System.Drawing.Point(270, 229);
+            this.availabilityButton.Location = new System.Drawing.Point(254, 229);
             this.availabilityButton.Name = "availabilityButton";
-            this.availabilityButton.Size = new System.Drawing.Size(160, 25);
+            this.availabilityButton.Size = new System.Drawing.Size(170, 25);
             this.availabilityButton.TabIndex = 13;
             this.availabilityButton.Text = "Ver disponibilidad…";
             this.availabilityButton.UseVisualStyleBackColor = true;
@@ -191,7 +191,7 @@ namespace AgendaClinic.WinForms
             this.endLabel.ForeColor = System.Drawing.Color.DimGray;
             this.endLabel.Location = new System.Drawing.Point(14, 262);
             this.endLabel.Name = "endLabel";
-            this.endLabel.Size = new System.Drawing.Size(526, 18);
+            this.endLabel.Size = new System.Drawing.Size(410, 18);
             this.endLabel.TabIndex = 14;
             this.endLabel.Text = "Seleccione un procedimiento";
             //
@@ -233,7 +233,7 @@ namespace AgendaClinic.WinForms
             this.reminderCheck.AutoSize = true;
             this.reminderCheck.Checked = true;
             this.reminderCheck.CheckState = System.Windows.Forms.CheckState.Checked;
-            this.reminderCheck.Location = new System.Drawing.Point(290, 308);
+            this.reminderCheck.Location = new System.Drawing.Point(280, 308);
             this.reminderCheck.Name = "reminderCheck";
             this.reminderCheck.Size = new System.Drawing.Size(130, 19);
             this.reminderCheck.TabIndex = 16;
@@ -243,7 +243,7 @@ namespace AgendaClinic.WinForms
             // servicesLabel
             //
             this.servicesLabel.AutoSize = true;
-            this.servicesLabel.Location = new System.Drawing.Point(14, 350);
+            this.servicesLabel.Location = new System.Drawing.Point(444, 72);
             this.servicesLabel.Name = "servicesLabel";
             this.servicesLabel.Size = new System.Drawing.Size(120, 15);
             this.servicesLabel.TabIndex = 17;
@@ -253,15 +253,15 @@ namespace AgendaClinic.WinForms
             //
             this.servicesList.CheckOnClick = true;
             this.servicesList.FormattingEnabled = true;
-            this.servicesList.Location = new System.Drawing.Point(14, 368);
+            this.servicesList.Location = new System.Drawing.Point(444, 90);
             this.servicesList.Name = "servicesList";
-            this.servicesList.Size = new System.Drawing.Size(526, 94);
+            this.servicesList.Size = new System.Drawing.Size(400, 94);
             this.servicesList.TabIndex = 18;
             //
             // notesLabel
             //
             this.notesLabel.AutoSize = true;
-            this.notesLabel.Location = new System.Drawing.Point(14, 470);
+            this.notesLabel.Location = new System.Drawing.Point(444, 194);
             this.notesLabel.Name = "notesLabel";
             this.notesLabel.Size = new System.Drawing.Size(41, 15);
             this.notesLabel.TabIndex = 19;
@@ -269,11 +269,11 @@ namespace AgendaClinic.WinForms
             //
             // notesBox
             //
-            this.notesBox.Location = new System.Drawing.Point(14, 488);
+            this.notesBox.Location = new System.Drawing.Point(444, 212);
             this.notesBox.Multiline = true;
             this.notesBox.Name = "notesBox";
             this.notesBox.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.notesBox.Size = new System.Drawing.Size(526, 46);
+            this.notesBox.Size = new System.Drawing.Size(400, 46);
             this.notesBox.TabIndex = 20;
             //
             // errorPanel
@@ -282,9 +282,9 @@ namespace AgendaClinic.WinForms
             this.errorPanel.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.errorPanel.Controls.Add(this.errorLabel);
             this.errorPanel.Controls.Add(this.useNextButton);
-            this.errorPanel.Location = new System.Drawing.Point(14, 544);
+            this.errorPanel.Location = new System.Drawing.Point(444, 268);
             this.errorPanel.Name = "errorPanel";
-            this.errorPanel.Size = new System.Drawing.Size(526, 116);
+            this.errorPanel.Size = new System.Drawing.Size(400, 116);
             this.errorPanel.TabIndex = 21;
             this.errorPanel.Visible = false;
             //
@@ -295,7 +295,7 @@ namespace AgendaClinic.WinForms
             this.errorLabel.Location = new System.Drawing.Point(0, 0);
             this.errorLabel.Name = "errorLabel";
             this.errorLabel.Padding = new System.Windows.Forms.Padding(6);
-            this.errorLabel.Size = new System.Drawing.Size(524, 82);
+            this.errorLabel.Size = new System.Drawing.Size(398, 82);
             this.errorLabel.TabIndex = 0;
             //
             // useNextButton
@@ -303,7 +303,7 @@ namespace AgendaClinic.WinForms
             this.useNextButton.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.useNextButton.Location = new System.Drawing.Point(0, 82);
             this.useNextButton.Name = "useNextButton";
-            this.useNextButton.Size = new System.Drawing.Size(524, 32);
+            this.useNextButton.Size = new System.Drawing.Size(398, 32);
             this.useNextButton.TabIndex = 1;
             this.useNextButton.Text = "Usar próximo horario libre";
             this.useNextButton.UseVisualStyleBackColor = true;
@@ -315,7 +315,7 @@ namespace AgendaClinic.WinForms
             this.saveButton.BackColor = System.Drawing.Color.FromArgb(30, 90, 168);
             this.saveButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.saveButton.ForeColor = System.Drawing.Color.White;
-            this.saveButton.Location = new System.Drawing.Point(338, 674);
+            this.saveButton.Location = new System.Drawing.Point(638, 396);
             this.saveButton.Name = "saveButton";
             this.saveButton.Size = new System.Drawing.Size(100, 34);
             this.saveButton.TabIndex = 22;
@@ -326,7 +326,7 @@ namespace AgendaClinic.WinForms
             // cancelButton
             //
             this.cancelButton.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-            this.cancelButton.Location = new System.Drawing.Point(444, 674);
+            this.cancelButton.Location = new System.Drawing.Point(744, 396);
             this.cancelButton.Name = "cancelButton";
             this.cancelButton.Size = new System.Drawing.Size(96, 34);
             this.cancelButton.TabIndex = 23;
@@ -338,7 +338,7 @@ namespace AgendaClinic.WinForms
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.CancelButton = this.cancelButton;
-            this.ClientSize = new System.Drawing.Size(554, 722);
+            this.ClientSize = new System.Drawing.Size(858, 444);
             this.Controls.Add(this.cancelButton);
             this.Controls.Add(this.saveButton);
             this.Controls.Add(this.errorPanel);
