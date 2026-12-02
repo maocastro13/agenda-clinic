@@ -482,3 +482,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Paquete de entrega del curso (se genera con git archive)
+entrega/
