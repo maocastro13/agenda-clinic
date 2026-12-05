@@ -87,6 +87,7 @@ dotnet run --project src\AgendaClinic.Api --launch-profile http
 
 | Síntoma | Solución |
 |---|---|
+| Error `DllNotFoundException` después de descomprimir | La ruta es demasiado larga para Windows. Descomprima en una carpeta corta, por ejemplo `C:\AgendaClinic`. |
 | "La compilación falló" al usar `INICIAR.bat` | Detenga la depuración en Visual Studio y cierre las ventanas de AgendaClinic. |
 | La API no arranca por la base de datos | Compruebe LocalDB con `sqllocaldb info`. Si la base ya existía en disco pero LocalDB la olvidó, la API la vuelve a adjuntar sola. |
 | El cliente dice que no hay conexión | La API no está arriba: ciérrelo, vuelva a abrirlo y acepte **"Iniciar la API"**, o use `INICIAR.bat`. |
