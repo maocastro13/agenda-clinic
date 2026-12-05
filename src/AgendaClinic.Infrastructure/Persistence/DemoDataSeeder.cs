@@ -28,15 +28,16 @@ public sealed class DemoDataSeeder(AgendaDbContext db, TimeProvider clock)
         new(5, 14, 30, 4, 3, 8, 6, []),
     ];
 
-    /// <summary>Inserts the demo appointments when the database has none. Valid, deterministic and idempotent.</summary>
+    /// <summary>Inserts the demo appointments when there is no upcoming one, so a demo never opens empty. Valid and deterministic.</summary>
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
-        if (await db.Appointments.AnyAsync(cancellationToken))
+        var now = clock.GetLocalNow().DateTime;
+        var tomorrow = now.Date.AddDays(1);
+        if (await db.Appointments.AnyAsync(a => a.Start >= tomorrow && a.Status == AppointmentStatus.Booked, cancellationToken))
         {
             return;
         }
 
-        var now = clock.GetLocalNow().DateTime;
         var procedures = await db.Procedures.AsNoTracking().ToDictionaryAsync(p => p.Id, cancellationToken);
         var schedules = await db.DoctorClinicSchedules.AsNoTracking().ToListAsync(cancellationToken);
         var travelTimes = await db.ClinicTravelTimes.AsNoTracking().ToListAsync(cancellationToken);

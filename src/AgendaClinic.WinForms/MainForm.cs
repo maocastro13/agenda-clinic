@@ -424,6 +424,7 @@ namespace AgendaClinic.WinForms
             AgendaItem item = SelectedItem;
             bool hasOwn = item != null && !item.IsBusy;
             newButton.Enabled = idle && SelectedDoctor != null;
+            newButton.BackColor = newButton.Enabled ? Color.FromArgb(30, 90, 168) : Color.Gainsboro;
             editButton.Enabled = idle && hasOwn;
             cancelAppointmentButton.Enabled = idle && hasOwn;
             refreshButton.Enabled = idle;
@@ -472,6 +473,50 @@ namespace AgendaClinic.WinForms
             }
         }
 
+        /// <summary>
+        /// When the client could not load because a local API is not running, waits a moment (it may be starting
+        /// together with the client) and then offers to start it.
+        /// </summary>
+        private async Task OfferToStartLocalApiAsync()
+        {
+            string baseUrl = _api.BaseUrl;
+            string project = LocalApiLauncher.FindProject(baseUrl);
+            if (_currentClinic != null || project == null)
+            {
+                return;
+            }
+
+            pollingTimer.Enabled = false;
+            try
+            {
+                SetStatus("Esperando a la API…", false);
+                if (!await LocalApiLauncher.WaitUntilReachableAsync(baseUrl, TimeSpan.FromSeconds(8), _lifetime.Token))
+                {
+                    DialogResult answer = MessageBox.Show(this, "La API de AgendaClinic no está en ejecución.\n\n¿Desea iniciarla ahora?",
+                        "Iniciar la API", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                    if (answer != DialogResult.Yes)
+                    {
+                        SetStatus("La API no está en ejecución. Iníciela y pulse Actualizar.", true);
+                        return;
+                    }
+
+                    LocalApiLauncher.Start(project, baseUrl);
+                    SetStatus("Iniciando la API… la primera vez puede tardar un par de minutos.", false);
+                    if (!await LocalApiLauncher.WaitUntilReachableAsync(baseUrl, TimeSpan.FromMinutes(3), _lifetime.Token))
+                    {
+                        SetStatus("La API no respondió. Revise la ventana \"AgendaClinic API\" para ver el error.", true);
+                        return;
+                    }
+                }
+
+                await ReloadAllAsync();
+            }
+            finally
+            {
+                pollingTimer.Enabled = !_lifetime.IsCancellationRequested && (_realtime == null || _realtime.State != RealtimeState.Connected);
+            }
+        }
+
         private async void MainForm_Load(object sender, EventArgs e)
         {
             string error;
@@ -504,6 +549,7 @@ namespace AgendaClinic.WinForms
             try
             {
                 await ReloadAllAsync();
+                await OfferToStartLocalApiAsync();
             }
             catch (Exception ex)
             {

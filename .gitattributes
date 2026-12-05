@@ -1,0 +1,2 @@
+# Batch files must keep CRLF line endings, also inside "git archive" zips.
+*.bat text eol=crlf

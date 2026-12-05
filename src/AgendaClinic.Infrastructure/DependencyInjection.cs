@@ -1,6 +1,7 @@
 using AgendaClinic.Application.Abstractions;
 using AgendaClinic.Infrastructure.Calendar;
 using AgendaClinic.Infrastructure.Persistence;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,7 +35,16 @@ public static class DependencyInjection
     {
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AgendaDbContext>();
-        await db.Database.MigrateAsync(ct);
+        var connectionString = db.Database.GetConnectionString();
+        try
+        {
+            await db.Database.MigrateAsync(ct);
+        }
+        catch (SqlException ex) when (LocalDbRecovery.CanRecover(ex, connectionString))
+        {
+            await LocalDbRecovery.AttachExistingFilesAsync(connectionString!, ct);
+            await db.Database.MigrateAsync(ct);
+        }
 
         if (seedDemoData)
         {

@@ -5,6 +5,8 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AgendaClinic.WinForms", "src\AgendaClinic.WinForms\AgendaClinic.WinForms.csproj", "{6C873BB6-9CE4-4052-B234-CEB6138D4144}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AgendaClinic.Domain", "src\AgendaClinic.Domain\AgendaClinic.Domain.csproj", "{3A5E13A4-A894-45FF-90AB-A44EC8FE716A}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AgendaClinic.Contracts", "src\AgendaClinic.Contracts\AgendaClinic.Contracts.csproj", "{D1ABF5ED-1C29-4CF0-86C3-8AA2586BC390}"
@@ -14,8 +16,6 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AgendaClinic.Infrastructure", "src\AgendaClinic.Infrastructure\AgendaClinic.Infrastructure.csproj", "{27474109-E965-4AF0-AD5F-44C0C30EE78A}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AgendaClinic.Api", "src\AgendaClinic.Api\AgendaClinic.Api.csproj", "{C57B99B4-D60C-4E11-9CAA-AAA45DACD6AD}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AgendaClinic.WinForms", "src\AgendaClinic.WinForms\AgendaClinic.WinForms.csproj", "{6C873BB6-9CE4-4052-B234-CEB6138D4144}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
 EndProject

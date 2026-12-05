@@ -62,3 +62,13 @@
   - La importación recibe el **texto** del `.ics`. Si la fuente es una URL, la descarga el cliente y no el servidor, para evitar SSRF. Al reimportar la misma fuente se reemplazan sus bloques. Se expanden las recurrencias y se omiten los eventos cancelados o transparentes (libres). Límite: 2 MB.
   - La importación no toma el bloqueo del médico: es un proceso periódico, y una reserva concurrente se resuelve en la siguiente validación.
   - La cola de replicación muestra las tareas de las citas de la sede que llama. Marcarlas como hechas guarda `DoneAt`.
+
+## ADR-010 — Arranque local sin pasos manuales
+- **Fecha:** 2026-12-05
+- **Contexto:** al probar el proyecto, el arranque fallaba si LocalDB había olvidado la base de datos (error 5170, los archivos `.mdf` seguían en disco), si se ejecutaba solo el cliente sin la API o si Visual Studio iniciaba un proyecto de biblioteca.
+- **Decisión:**
+  - `INICIAR.bat` (doble clic) compila, arranca la API y abre dos clientes.
+  - Si el cliente no encuentra la API en `localhost`, ofrece arrancarla desde el código fuente (requiere el SDK de .NET 10).
+  - Si LocalDB ya no registra la base pero sus archivos existen, la API los vuelve a adjuntar en lugar de fallar. No borra datos.
+  - La API siempre usa `http://localhost:5138`, carga datos de demostración y repone citas cuando todas quedaron en el pasado (`SeedDemoData`).
+  - El cliente es el primer proyecto de `AgendaClinic.sln`, así Visual Studio no elige una biblioteca como inicio.

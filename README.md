@@ -61,31 +61,35 @@ Más detalle en [docs/arquitectura.md](docs/arquitectura.md), donde están los d
 
 La API crea la base de datos `AgendaClinic` en LocalDB y carga datos de demostración la primera vez que arranca. No hay que ejecutar scripts SQL.
 
-### Opción A: un solo comando (recomendada)
+### Opción A: doble clic (recomendada)
 
-Desde la carpeta de la solución:
+Haga doble clic en **`INICIAR.bat`**, en la carpeta de la solución. Compila, arranca la API en `http://localhost:5138` y abre **dos** clientes. En cada uno, elija una sede distinta en **"Actuar como"** para ver la sincronización en tiempo real y el filtro de privacidad. Cuando termine, pulse **Enter** en la ventana negra para detener la API.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\run-demo.ps1
-```
-
-El script compila, arranca la API en `http://localhost:5138` y abre **dos** clientes. En cada uno, elija una sede distinta en **"Actuar como"** para ver la sincronización en tiempo real y el filtro de privacidad.
-
-### Opción B: Visual Studio 2022 o 2026 (solución completa)
+### Opción B: Visual Studio 2026 (solución completa)
 
 1. Abra `AgendaClinic.sln`.
-2. En la barra de herramientas, elija el perfil de inicio **"API + WinForms"**, que se configura en `AgendaClinic.slnLaunch`. Si no aparece, use *Configurar proyectos de inicio → Varios proyectos de inicio* y marque `AgendaClinic.Api` y `AgendaClinic.WinForms`.
-3. Pulse **F5**.
+2. En la lista de inicio de la barra de herramientas elija **"API + WinForms"** y pulse **F5**. Si no aparece, haga clic derecho en `AgendaClinic.WinForms` → *Establecer como proyecto de inicio* y pulse **F5**: el cliente ofrecerá arrancar la API.
 
-### Opción C: Visual Studio 2019
+`AgendaClinic.slnLaunch` es el archivo que define ese perfil; no se ejecuta como programa.
 
-VS 2019 no abre proyectos de .NET 10, así que la API se arranca desde la consola y el cliente desde VS 2019:
+### Opción C: solo el cliente (Visual Studio 2019, 2022 o 2026)
+
+1. Abra `AgendaClinic.Desktop.sln`, que contiene el cliente WinForms en .NET Framework 4.8, y pulse **F5**.
+2. Como la API no está en esta solución, el cliente muestra el mensaje **"Iniciar la API"**. Responda **Sí**: la API se abre en una ventana minimizada (la primera vez tarda más porque compila). Ciérrela cuando termine.
+
+La API usa .NET 10, así que el SDK debe estar instalado aunque se use VS 2019. También se puede arrancar a mano:
 
 ```powershell
 dotnet run --project src\AgendaClinic.Api --launch-profile http
 ```
 
-Después abra `AgendaClinic.Desktop.sln` en Visual Studio 2019, que contiene el cliente WinForms en .NET Framework 4.8, y pulse **F5**.
+### Si algo falla
+
+| Síntoma | Solución |
+|---|---|
+| "La compilación falló" al usar `INICIAR.bat` | Detenga la depuración en Visual Studio y cierre las ventanas de AgendaClinic. |
+| La API no arranca por la base de datos | Compruebe LocalDB con `sqllocaldb info`. Si la base ya existía en disco pero LocalDB la olvidó, la API la vuelve a adjuntar sola. |
+| El cliente dice que no hay conexión | La API no está arriba: ciérrelo, vuelva a abrirlo y acepte **"Iniciar la API"**, o use `INICIAR.bat`. |
 
 ### Configuración
 
@@ -108,11 +112,13 @@ GitHub Actions las ejecuta en cada push.
 
 ### Guion de demostración (5 minutos)
 
-1. **Privacidad:** en la sede Chicó, seleccione a la **Dra. Laura Pérez** y el **miércoles 2 de diciembre**. Verá sus citas con detalle, una cita de Usaquén como "Ocupado – otra sede" (en gris) y un bloque importado de su calendario personal (en gris rayado).
-2. **Anti-overbooking:** en **Nueva cita**, intente reservar a las 9:00. La API responde con conflicto, el panel rojo explica por qué y el botón **"Usar próximo horario libre"** propone el viernes 4 a las 8:00.
+Las citas de demostración se crean con fechas relativas al día en que se ejecuta; los días con citas aparecen en negrita en el calendario.
+
+1. **Privacidad:** en la sede Chicó, seleccione a la **Dra. Laura Pérez** y el **primer día en negrita después de hoy**. Verá sus citas con detalle y una cita de Usaquén como "Ocupado – otra sede" (en gris).
+2. **Anti-overbooking:** en **Nueva cita**, intente reservar a las 9:00. La API responde con conflicto, el panel rojo explica por qué y el botón **"Usar próximo horario libre"** propone otro horario.
 3. **Disponibilidad:** con **Ver disponibilidad…** se ven los horarios libres antes de reservar.
 4. **Tiempo real:** abra un segundo cliente como Usaquén con la misma doctora. Lo que reserve o cancele en una sede aparece en la otra en menos de un segundo.
-5. **Agenda federada:** con **Copiar enlace .ics del médico** obtiene un feed al que se pueden suscribir Google u Outlook. **Importar .ics…** bloquea la agenda con eventos externos, y **Cola de replicación** lista lo que hay que copiar a mano en las clínicas sin integración.
+5. **Agenda federada:** con **Copiar enlace .ics del médico** obtiene un feed al que se pueden suscribir Google u Outlook. **Importar .ics…** bloquea la agenda con eventos externos (pruebe con [`docs/ejemplos/agenda-externa.ics`](docs/ejemplos/agenda-externa.ics), que ocupa de 4 a 5 p. m. desde el 7 de diciembre de 2026; se ve en gris rayado), y **Cola de replicación** lista lo que hay que copiar a mano en las clínicas sin integración.
 
 ---
 
